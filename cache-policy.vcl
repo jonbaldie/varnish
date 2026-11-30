@@ -48,6 +48,9 @@ sub vcl_recv {
 
     unset req.http.X-Normalized-AE;
 
+    if (req.method == "GET" || req.method == "HEAD") {
+        std.collect(req.http.Accept-Encoding);
+    }
     if (req.http.Accept-Encoding) {
         if (req.url ~ "(?i)^[^?]*\.(css|js|png|jpg|jpeg|gif|ico|svg|webp|avif|woff|woff2|ttf|eot|otf|mp3|ogg|webm|gz|tgz|bz2|tbz)(\?|$)") {
             unset req.http.Accept-Encoding;
@@ -66,6 +69,20 @@ sub vcl_recv {
                  req.http.Accept-Encoding !~ "(?i)(^|,)[[:space:]]*gzip[[:space:]]*;[[:space:]]*q[[:space:]]*=[[:space:]]*0(\.0*)?([[:space:]]*[,;]|$)") {
             set req.http.Accept-Encoding = "gzip";
             set req.http.X-Normalized-AE = "gzip";
+        } elsif ((req.method == "GET" || req.method == "HEAD") &&
+                 req.http.Accept-Encoding ~ "(?i)(^|,)[[:space:]]*identity[[:space:]]*;[[:space:]]*q[[:space:]]*=[[:space:]]*0(\.0*)?([[:space:]]*[,;]|$)" &&
+                 req.http.Accept-Encoding ~ "(?i)(^|,)[[:space:]]*\*[[:space:]]*(;|,|$)" &&
+                 req.http.Accept-Encoding !~ "(?i)(^|,)[[:space:]]*\*[[:space:]]*;[[:space:]]*q[[:space:]]*=[[:space:]]*0(\.0*)?([[:space:]]*[,;]|$)" &&
+                 req.http.Accept-Encoding !~ "(?i)(^|,)[[:space:]]*deflate([[:space:]]*;|[[:space:]]*,|$)") {
+            # gzip may be excluded while the wildcard still permits deflate.
+            set req.http.Accept-Encoding = "deflate";
+            set req.http.X-Normalized-AE = "deflate";
+        } elsif ((req.method == "GET" || req.method == "HEAD") &&
+                 (req.http.Accept-Encoding ~ "(?i)(^|,)[[:space:]]*identity[[:space:]]*;[[:space:]]*q[[:space:]]*=[[:space:]]*0(\.0*)?([[:space:]]*[,;]|$)" ||
+                  (req.http.Accept-Encoding !~ "(?i)(^|,)[[:space:]]*identity([[:space:]]*;|[[:space:]]*,|$)" &&
+                   req.http.Accept-Encoding ~ "(?i)(^|,)[[:space:]]*\*[[:space:]]*;[[:space:]]*q[[:space:]]*=[[:space:]]*0(\.0*)?([[:space:]]*[,;]|$)"))) {
+            # No supported coding remains and identity is explicitly excluded.
+            return (synth(406, "Not Acceptable"));
         } else {
             unset req.http.Accept-Encoding;
         }
