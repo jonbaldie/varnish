@@ -437,6 +437,133 @@ run_referenced_invalidation_case \
     "/content-location-target/${case_id}-tab-path${tab}data" \
     200
 
+echo "Testing comma-space in Location and Content-Location references..."
+run_referenced_invalidation_case \
+    comma-space-relative-location-post \
+    POST \
+    "/create-comma-space-location?case=${case_id}-comma-space-rel" \
+    "/location-target?q=New%20York,%20NY&case=${case_id}-comma-space-rel" \
+    "Location" \
+    "/location-target?q=New York, NY&case=${case_id}-comma-space-rel" \
+    201
+run_referenced_invalidation_case \
+    comma-space-abs-location-post \
+    POST \
+    "/create-abs-comma-space-location?case=${case_id}-comma-space-abs" \
+    "/location-target?q=New%20York,%20NY&case=${case_id}-comma-space-abs" \
+    "Location" \
+    "http://localhost:8091/location-target?q=New York, NY&case=${case_id}-comma-space-abs" \
+    201
+run_referenced_invalidation_case \
+    comma-space-relative-content-location-put \
+    PUT \
+    "/create-comma-space-content-location?case=${case_id}-comma-space-cl-rel" \
+    "/content-location-target?q=foo,%20bar&case=${case_id}-comma-space-cl-rel" \
+    "Content-Location" \
+    "/content-location-target?q=foo, bar&case=${case_id}-comma-space-cl-rel" \
+    200
+run_referenced_invalidation_case \
+    comma-space-abs-content-location-put \
+    PUT \
+    "/create-abs-comma-space-content-location?case=${case_id}-comma-space-cl-abs" \
+    "/content-location-target?q=foo,%20bar&case=${case_id}-comma-space-cl-abs" \
+    "Content-Location" \
+    "http://localhost:8091/content-location-target?q=foo, bar&case=${case_id}-comma-space-cl-abs" \
+    200
+run_referenced_invalidation_case \
+    comma-space-path-location-delete \
+    DELETE \
+    "/create-comma-space-location-path?case=${case_id}-comma-space-path" \
+    "/content-location-target/${case_id}-comma-space-path%20New%20York,%20NY" \
+    "Location" \
+    "/content-location-target/${case_id}-comma-space-path New York, NY" \
+    201
+
+echo "Testing comma and already-encoded controls for referenced-URI invalidation..."
+run_referenced_invalidation_case \
+    comma-no-space-location-post \
+    POST \
+    "/create-comma-location?case=${case_id}-comma-no-space" \
+    "/location-target?q=foo,bar&case=${case_id}-comma-no-space" \
+    "Location" \
+    "/location-target?q=foo,bar&case=${case_id}-comma-no-space" \
+    201
+run_referenced_invalidation_case \
+    encoded-comma-space-location-post \
+    POST \
+    "/create-encoded-comma-space-location?case=${case_id}-encoded-comma-space" \
+    "/location-target?q=New%20York,%20NY&case=${case_id}-encoded-comma-space" \
+    "Location" \
+    "/location-target?q=New%20York,%20NY&case=${case_id}-encoded-comma-space" \
+    201
+
+echo "Testing cross-host comma-space Location does not invalidate same-host cache..."
+cross_comma_target="/location-target?q=New%20York,%20NY&case=${case_id}-cross-comma-space"
+http_request cross-comma-first "${base_url}${cross_comma_target}"
+assert_http_status cross-comma-first 200 "first GET of cross-host comma-space target"
+assert_cache_state cross-comma-first MISS "first GET of cross-host comma-space target"
+cross_comma_id="$(assert_origin_request_id_present cross-comma-first "first GET of cross-host comma-space target")"
+http_request cross-comma-second "${base_url}${cross_comma_target}"
+assert_cache_state cross-comma-second HIT "second GET of cross-host comma-space target"
+assert_same_origin_request_id cross-comma-second "$cross_comma_id" "second GET of cross-host comma-space target"
+http_request cross-comma-mutation "${base_url}/create-cross-host-comma-space?case=${case_id}-cross-comma-space" -X POST
+assert_http_status cross-comma-mutation 201 "cross-host comma-space POST mutation"
+assert_header_contains \
+    cross-comma-mutation \
+    Location \
+    "http://other.example.test:9999/location-target?q=New York, NY&case=${case_id}-cross-comma-space" \
+    "cross-host comma-space POST mutation"
+http_request cross-comma-after "${base_url}${cross_comma_target}"
+assert_cache_state cross-comma-after HIT "GET cross-host comma-space target after cross-host POST"
+assert_same_origin_request_id cross-comma-after "$cross_comma_id" "GET cross-host comma-space target after cross-host POST"
+echo "OK: cross-host comma-space Location did not invalidate the same-host cached object"
+
+echo "Testing true two-field Location does not invalidate unrelated or joined-literal URLs..."
+# Varnish exposes the first Location field via beresp.http.Location (verified
+# by probe in the run log); the first named URI is therefore invalidated,
+# while the second named, unrelated, and joined-literal URLs are not. This
+# proves the comma-space handling never bans a URL the origin did not name.
+two_one_target="/location-target?case=${case_id}-two-one"
+two_two_target="/location-target?case=${case_id}-two-two"
+two_unrelated_target="/location-target?case=${case_id}-two-unrelated"
+two_joined_target="/location-target?case=${case_id}-two-one,%20/location-target?case=${case_id}-two-two"
+http_request two-one-first "${base_url}${two_one_target}"
+two_one_id="$(assert_origin_request_id_present two-one-first 'two-field first named target')"
+http_request two-one-second "${base_url}${two_one_target}"
+assert_cache_state two-one-second HIT 'second GET of two-field first named target'
+http_request two-two-first "${base_url}${two_two_target}"
+two_two_id="$(assert_origin_request_id_present two-two-first 'two-field second named target')"
+http_request two-two-second "${base_url}${two_two_target}"
+assert_cache_state two-two-second HIT 'second GET of two-field second named target'
+http_request two-unrelated-first "${base_url}${two_unrelated_target}"
+two_unrelated_id="$(assert_origin_request_id_present two-unrelated-first 'two-field unrelated target')"
+http_request two-unrelated-second "${base_url}${two_unrelated_target}"
+assert_cache_state two-unrelated-second HIT 'second GET of two-field unrelated target'
+http_request two-joined-first "${base_url}${two_joined_target}"
+two_joined_id="$(assert_origin_request_id_present two-joined-first 'two-field joined-literal target')"
+http_request two-joined-second "${base_url}${two_joined_target}"
+assert_cache_state two-joined-second HIT 'second GET of two-field joined-literal target'
+http_request two-field-mutation "${base_url}/create-two-location?case=${case_id}-two" -X POST
+assert_http_status two-field-mutation 201 'POST two-field Location mutation'
+if [ "$(grep -i -c '^Location:' "$(response_headers_path two-field-mutation)")" -ne 2 ]; then
+    echo "FAIL: expected two Location fields on two-field mutation response" >&2
+    dump_response two-field-mutation
+    exit 1
+fi
+http_request two-one-after "${base_url}${two_one_target}"
+assert_cache_state two-one-after MISS 'two-field first named target after POST'
+assert_different_origin_request_id two-one-after "$two_one_id" 'two-field first named target after POST'
+http_request two-two-after "${base_url}${two_two_target}"
+assert_cache_state two-two-after HIT 'two-field second named target after POST'
+assert_same_origin_request_id two-two-after "$two_two_id" 'two-field second named target after POST'
+http_request two-unrelated-after "${base_url}${two_unrelated_target}"
+assert_cache_state two-unrelated-after HIT 'two-field unrelated target after POST'
+assert_same_origin_request_id two-unrelated-after "$two_unrelated_id" 'two-field unrelated target after POST'
+http_request two-joined-after "${base_url}${two_joined_target}"
+assert_cache_state two-joined-after HIT 'two-field joined-literal target after POST'
+assert_same_origin_request_id two-joined-after "$two_joined_id" 'two-field joined-literal target after POST'
+echo "OK: true two-field Location invalidated only the first named URL, not unrelated or joined-literal URLs"
+
 echo "Testing absolute empty-path query Location and Content-Location invalidation..."
 run_empty_path_query_invalidation_case \
     abs-query-post \
