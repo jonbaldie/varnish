@@ -518,6 +518,37 @@ assert_cache_state cross-comma-after HIT "GET cross-host comma-space target afte
 assert_same_origin_request_id cross-comma-after "$cross_comma_id" "GET cross-host comma-space target after cross-host POST"
 echo "OK: cross-host comma-space Location did not invalidate the same-host cached object"
 
+# curl on some hosts rejects a response with multiple Location headers
+# ("Multiple Location headers", curl error 8), so send the two-field
+# mutation with python3 http.client, which preserves duplicate headers
+# and writes the same response files as http_request (curl -D/-o).
+http_post_via_python() {
+    local name="$1"
+    local url="$2"
+    python3 - "$url" "$(response_headers_path "$name")" "$(response_body_path "$name")" <<'PYEOF'
+import http.client
+import sys
+from urllib.parse import urlsplit
+
+url, headers_path, body_path = sys.argv[1:4]
+target = urlsplit(url)
+path = target.path or "/"
+if target.query:
+    path += "?" + target.query
+connection = http.client.HTTPConnection(target.hostname, target.port, timeout=10)
+connection.request("POST", path)
+response = connection.getresponse()
+with open(headers_path, "w", encoding="utf-8") as headers_file:
+    headers_file.write(f"HTTP/1.1 {response.status} {response.reason}" + chr(13) + chr(10))
+    for header, value in response.getheaders():
+        headers_file.write(f"{header}: {value}" + chr(13) + chr(10))
+    headers_file.write(chr(13) + chr(10))
+with open(body_path, "wb") as body_file:
+    body_file.write(response.read())
+connection.close()
+PYEOF
+}
+
 echo "Testing true two-field Location does not invalidate unrelated or joined-literal URLs..."
 # Varnish exposes the first Location field via beresp.http.Location (verified
 # by probe in the run log); the first named URI is therefore invalidated,
@@ -543,7 +574,7 @@ http_request two-joined-first "${base_url}${two_joined_target}"
 two_joined_id="$(assert_origin_request_id_present two-joined-first 'two-field joined-literal target')"
 http_request two-joined-second "${base_url}${two_joined_target}"
 assert_cache_state two-joined-second HIT 'second GET of two-field joined-literal target'
-http_request two-field-mutation "${base_url}/create-two-location?case=${case_id}-two" -X POST
+http_post_via_python two-field-mutation "${base_url}/create-two-location?case=${case_id}-two"
 assert_http_status two-field-mutation 201 'POST two-field Location mutation'
 if [ "$(grep -i -c '^Location:' "$(response_headers_path two-field-mutation)")" -ne 2 ]; then
     echo "FAIL: expected two Location fields on two-field mutation response" >&2
