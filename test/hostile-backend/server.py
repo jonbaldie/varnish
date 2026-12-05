@@ -230,6 +230,15 @@ class Handler(BaseHTTPRequestHandler):
             "/create-content-location-abs-query",
             "/create-content-location-abs-mixed",
             "/create-content-location-abs-upper-host",
+            "/create-comma-space-location",
+            "/create-abs-comma-space-location",
+            "/create-comma-space-content-location",
+            "/create-abs-comma-space-content-location",
+            "/create-comma-space-location-path",
+            "/create-cross-host-comma-space",
+            "/create-comma-location",
+            "/create-encoded-comma-space-location",
+            "/create-two-location",
         ):
             if self.command in ("POST", "PUT", "DELETE", "PATCH", "MKCOL"):
                 query = self.path.split("?", 1)[1] if "?" in self.path else ""
@@ -359,6 +368,100 @@ class Handler(BaseHTTPRequestHandler):
                         200,
                         "route=create-content-location-abs-query\n",
                         extra_headers=extra,
+                    )
+                elif clean_path == "/create-comma-space-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Location": f"/location-target?q=New York, NY&case={case}"
+                    }
+                    self.respond(
+                        201, "route=create-comma-space-location\n", extra_headers=extra
+                    )
+                elif clean_path == "/create-abs-comma-space-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Location": (
+                            f"http://{host}/location-target?q=New York, NY&case={case}"
+                        )
+                    }
+                    self.respond(
+                        201,
+                        "route=create-abs-comma-space-location\n",
+                        extra_headers=extra,
+                    )
+                elif clean_path == "/create-comma-space-content-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Content-Location": (
+                            f"/content-location-target?q=foo, bar&case={case}"
+                        )
+                    }
+                    self.respond(
+                        200,
+                        "route=create-comma-space-content-location\n",
+                        extra_headers=extra,
+                    )
+                elif clean_path == "/create-abs-comma-space-content-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Content-Location": (
+                            f"http://{host}/content-location-target?q=foo, bar&case={case}"
+                        )
+                    }
+                    self.respond(
+                        200,
+                        "route=create-abs-comma-space-content-location\n",
+                        extra_headers=extra,
+                    )
+                elif clean_path == "/create-comma-space-location-path":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Location": f"/content-location-target/{case} New York, NY"
+                    }
+                    self.respond(
+                        201,
+                        "route=create-comma-space-location-path\n",
+                        extra_headers=extra,
+                    )
+                elif clean_path == "/create-cross-host-comma-space":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Location": (
+                            "http://other.example.test:9999/location-target"
+                            f"?q=New York, NY&case={case}"
+                        )
+                    }
+                    self.respond(
+                        201, "route=create-cross-host-comma-space\n", extra_headers=extra
+                    )
+                elif clean_path == "/create-comma-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Location": f"/location-target?q=foo,bar&case={case}"
+                    }
+                    self.respond(
+                        201, "route=create-comma-location\n", extra_headers=extra
+                    )
+                elif clean_path == "/create-encoded-comma-space-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Location": f"/location-target?q=New%20York,%20NY&case={case}"
+                    }
+                    self.respond(
+                        201,
+                        "route=create-encoded-comma-space-location\n",
+                        extra_headers=extra,
+                    )
+                elif clean_path == "/create-two-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Location": [
+                            f"/location-target?case={case}-one",
+                            f"/location-target?case={case}-two",
+                        ]
+                    }
+                    self.respond(
+                        201, "route=create-two-location\n", extra_headers=extra
                     )
                 elif clean_path == "/create-content-location-abs-upper-host":
                     extra = {
@@ -954,7 +1057,7 @@ class Handler(BaseHTTPRequestHandler):
         body: str,
         *,
         content_type: str = "text/plain; charset=utf-8",
-        extra_headers: dict[str, str] | None = None,
+        extra_headers: dict[str, str | list[str]] | None = None,
     ) -> None:
         """Send HTTP response with test contract headers.
         
@@ -977,7 +1080,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Backend", "hostile")
         self.send_header("X-Backend-Request-Id", request_id)
         for name, value in (extra_headers or {}).items():
-            self.send_header(name, value)
+            if isinstance(value, list):
+                for item in value:
+                    self.send_header(name, item)
+            else:
+                self.send_header(name, value)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(payload)

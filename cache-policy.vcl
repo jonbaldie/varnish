@@ -139,9 +139,11 @@ sub reduce_reference_path {
 # RFC 9111 §4.4: a successful unsafe response must also invalidate any URI
 # referenced in its Location or Content-Location header. The reference is
 # passed in beresp.http.X-Varnish-Cache-Ref and resolved against the cache
-# identity (host + URL) used by the ban above. Multi-valued fields (Varnish
-# joins repeats with ", ") remain excluded. Relative paths use the unsafe
-# request URL as their base;
+# identity (host + URL) used by the ban above. A joined multi-valued field
+# (Varnish joins repeats with ", " followed by a new reference) remains
+# excluded below; a ", " inside a single reference (for example a query
+# such as "New York, NY") is not a join and is invalidated. Relative paths
+# use the unsafe request URL as their base;
 # every resolved path then has its dot segments removed (RFC 3986 §5.2.4).
 sub invalidate_reference {
     # Working fields are ours alone: never trust origin-supplied copies.
@@ -287,12 +289,19 @@ sub vcl_backend_response {
         ban("obj.http.X-Varnish-Cache-Host == " + bereq.http.host +
             " && obj.http.X-Varnish-Cache-URL == " + bereq.url);
 
-        if (beresp.http.Location && beresp.http.Location !~ ", ") {
+        # Exclude only a joined multi-valued field: ", " followed by an
+        # absolute (scheme://), network-path (//), or absolute-path (/)
+        # reference, which is the shape of a second field value. A ", "
+        # followed by ordinary text is inside one URI (e.g. "New York, NY")
+        # and must still invalidate that URI (RFC 9111 §4.4).
+        if (beresp.http.Location &&
+            beresp.http.Location !~ ", (?i:(?:[a-z][a-z0-9+.-]*:)?//|/)") {
             set beresp.http.X-Varnish-Cache-Ref = beresp.http.Location;
             call invalidate_reference;
         }
 
-        if (beresp.http.Content-Location && beresp.http.Content-Location !~ ", ") {
+        if (beresp.http.Content-Location &&
+            beresp.http.Content-Location !~ ", (?i:(?:[a-z][a-z0-9+.-]*:)?//|/)") {
             set beresp.http.X-Varnish-Cache-Ref = beresp.http.Content-Location;
             call invalidate_reference;
         }
