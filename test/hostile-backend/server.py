@@ -239,6 +239,10 @@ class Handler(BaseHTTPRequestHandler):
             "/create-comma-location",
             "/create-encoded-comma-space-location",
             "/create-two-location",
+            "/create-comma-slash-location",
+            "/create-comma-scheme-location",
+            "/create-comma-slash-content-location",
+            "/create-comma-scheme-content-location",
         ):
             if self.command in ("POST", "PUT", "DELETE", "PATCH", "MKCOL"):
                 query = self.path.split("?", 1)[1] if "?" in self.path else ""
@@ -450,6 +454,50 @@ class Handler(BaseHTTPRequestHandler):
                     self.respond(
                         201,
                         "route=create-encoded-comma-space-location\n",
+                        extra_headers=extra,
+                    )
+                elif clean_path == "/create-comma-slash-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Location": f"/location-target?q=a, /b&case={case}"
+                    }
+                    self.respond(
+                        201, "route=create-comma-slash-location\n", extra_headers=extra
+                    )
+                elif clean_path == "/create-comma-scheme-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Location": (
+                            f"http://{host}/location-target?q=a, "
+                            f"http://example.com/x&case={case}"
+                        )
+                    }
+                    self.respond(
+                        201, "route=create-comma-scheme-location\n", extra_headers=extra
+                    )
+                elif clean_path == "/create-comma-slash-content-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Content-Location": (
+                            f"/content-location-target?q=a, /b&case={case}"
+                        )
+                    }
+                    self.respond(
+                        200,
+                        "route=create-comma-slash-content-location\n",
+                        extra_headers=extra,
+                    )
+                elif clean_path == "/create-comma-scheme-content-location":
+                    case = query.removeprefix("case=")
+                    extra = {
+                        "Content-Location": (
+                            f"http://{host}/content-location-target?q=a, "
+                            f"http://example.com/x&case={case}"
+                        )
+                    }
+                    self.respond(
+                        200,
+                        "route=create-comma-scheme-content-location\n",
                         extra_headers=extra,
                     )
                 elif clean_path == "/create-two-location":
