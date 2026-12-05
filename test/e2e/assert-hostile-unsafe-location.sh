@@ -497,6 +497,40 @@ run_referenced_invalidation_case \
     "/location-target?q=New%20York,%20NY&case=${case_id}-encoded-comma-space" \
     201
 
+echo "Testing comma-space followed by slash or scheme inside one reference..."
+run_referenced_invalidation_case \
+    comma-slash-location-post \
+    POST \
+    "/create-comma-slash-location?case=${case_id}-comma-slash" \
+    "/location-target?q=a,%20/b&case=${case_id}-comma-slash" \
+    "Location" \
+    "/location-target?q=a, /b&case=${case_id}-comma-slash" \
+    201
+run_referenced_invalidation_case \
+    comma-scheme-location-post \
+    POST \
+    "/create-comma-scheme-location?case=${case_id}-comma-scheme" \
+    "/location-target?q=a,%20http://example.com/x&case=${case_id}-comma-scheme" \
+    "Location" \
+    "http://localhost:8091/location-target?q=a, http://example.com/x&case=${case_id}-comma-scheme" \
+    201
+run_referenced_invalidation_case \
+    comma-slash-content-location-put \
+    PUT \
+    "/create-comma-slash-content-location?case=${case_id}-comma-slash-cl" \
+    "/content-location-target?q=a,%20/b&case=${case_id}-comma-slash-cl" \
+    "Content-Location" \
+    "/content-location-target?q=a, /b&case=${case_id}-comma-slash-cl" \
+    200
+run_referenced_invalidation_case \
+    comma-scheme-content-location-put \
+    PUT \
+    "/create-comma-scheme-content-location?case=${case_id}-comma-scheme-cl" \
+    "/content-location-target?q=a,%20http://example.com/x&case=${case_id}-comma-scheme-cl" \
+    "Content-Location" \
+    "http://localhost:8091/content-location-target?q=a, http://example.com/x&case=${case_id}-comma-scheme-cl" \
+    200
+
 echo "Testing cross-host comma-space Location does not invalidate same-host cache..."
 cross_comma_target="/location-target?q=New%20York,%20NY&case=${case_id}-cross-comma-space"
 http_request cross-comma-first "${base_url}${cross_comma_target}"
