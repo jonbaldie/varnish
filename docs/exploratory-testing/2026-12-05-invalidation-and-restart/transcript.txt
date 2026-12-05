@@ -1,0 +1,695 @@
+===== replay1/a1 GET miss =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:55:33 GMT
+Content-Type: text/plain
+X-Origin-N: 64
+Cache-Control: public, max-age=600
+ETag: "/replay-a-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 32770
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+path=/replay-a
+gen=v1
+origin=64
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== replay1/a2 GET hit =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:55:33 GMT
+Content-Type: text/plain
+X-Origin-N: 64
+Cache-Control: public, max-age=600
+ETag: "/replay-a-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 5 32771
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: HIT
+Connection: keep-alive
+
+--- body ---
+path=/replay-a
+gen=v1
+origin=64
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== replay1/apost POST Location comma-space =====
+HTTP/1.1 201 Created
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:55:33 GMT
+Content-Type: text/plain
+X-Origin-N: 65
+Cache-Control: no-store
+Location: /replay-a?q=New York, NY
+Content-Length: 59
+X-Varnish: 32773
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+mutated method=POST ref=/replay-a?q=New York, NY origin=65
+
+===== replay1/a3 GET still hit =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:55:33 GMT
+Content-Type: text/plain
+X-Origin-N: 64
+Cache-Control: public, max-age=600
+ETag: "/replay-a-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 7 32771
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: HIT
+Connection: keep-alive
+
+--- body ---
+path=/replay-a
+gen=v1
+origin=64
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== replay1/bpost PUT Content-Location =====
+HTTP/1.1 201 Created
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:55:33 GMT
+Content-Type: text/plain
+X-Origin-N: 67
+Cache-Control: no-store
+Content-Location: http://app.test/replay-b?q=foo, bar
+Content-Length: 69
+X-Varnish: 32779
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+mutated method=PUT ref=http://app.test/replay-b?q=foo, bar origin=67
+
+===== replay1/b3 GET still hit =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:55:33 GMT
+Content-Type: text/plain
+X-Origin-N: 66
+Cache-Control: public, max-age=600
+ETag: "/replay-b-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 11 32777
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: HIT
+Connection: keep-alive
+
+--- body ---
+path=/replay-b
+gen=v1
+origin=66
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== replay1/spost space control =====
+HTTP/1.1 201 Created
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:55:33 GMT
+Content-Type: text/plain
+X-Origin-N: 69
+Cache-Control: no-store
+Location: /replay-space?q=hello world
+Content-Length: 62
+X-Varnish: 32785
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+mutated method=POST ref=/replay-space?q=hello world origin=69
+
+===== replay1/s3 space control miss =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:55:33 GMT
+Content-Type: text/plain
+X-Origin-N: 70
+Cache-Control: public, max-age=600
+ETag: "/replay-space-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 166
+X-Varnish: 15
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+path=/replay-space
+gen=v1
+origin=70
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== replay1/c3 comma-without-space miss =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:55:34 GMT
+Content-Type: text/plain
+X-Origin-N: 73
+Cache-Control: public, max-age=600
+ETag: "/replay-c-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 20
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+path=/replay-c
+gen=v1
+origin=73
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== replay2/p3 path DELETE still hit =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:56:20 GMT
+Content-Type: text/plain
+X-Origin-N: 85
+Cache-Control: public, max-age=600
+ETag: "/files/New%20York,%20NY-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 176
+X-Varnish: 32802 28
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: HIT
+Connection: keep-alive
+
+--- body ---
+path=/files/New%20York,%20NY
+gen=v1
+origin=85
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== replay2/g3 same-URL POST miss =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:56:20 GMT
+Content-Type: text/plain
+X-Origin-N: 90
+Cache-Control: public, max-age=600
+ETag: "/replay-g-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 32806
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+path=/replay-g
+gen=v1
+origin=90
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== replay2/h3 pre-encoded Location miss =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:56:20 GMT
+Content-Type: text/plain
+X-Origin-N: 93
+Cache-Control: public, max-age=600
+ETag: "/replay-h-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 32811
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+path=/replay-h
+gen=v1
+origin=93
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== replay2/e3 second comma-space hit =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:56:21 GMT
+Content-Type: text/plain
+X-Origin-N: 94
+Cache-Control: public, max-age=600
+ETag: "/replay-e-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 32816 46
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: HIT
+Connection: keep-alive
+
+--- body ---
+path=/replay-e
+gen=v1
+origin=94
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== operator/web1 =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 02:00:49 GMT
+Content-Type: text/plain
+Cache-Control: public, max-age=30
+Content-Length: 24
+X-Varnish: 2
+Age: 0
+Via: 1.1 5726b8b1c141 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+who=web1
+path=/switch-a
+
+===== operator/after-restart2 =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 02:00:50 GMT
+Content-Type: text/plain
+Cache-Control: public, max-age=30
+Content-Length: 31
+X-Varnish: 32770
+Age: 0
+Via: 1.1 5726b8b1c141 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+who=web1
+path=/after-restart-2
+
+===== operator/after-up =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 02:00:27 GMT
+Content-Type: text/plain
+Cache-Control: public, max-age=30
+Content-Length: 24
+X-Varnish: 2
+Age: 0
+Via: 1.1 6eb3a298d93f (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+who=web2
+path=/after-up
+
+===== operator/mark2 =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 02:01:17 GMT
+Content-Type: text/plain
+Cache-Control: public, max-age=30
+Content-Length: 23
+X-Varnish: 2
+Age: 0
+Via: 1.1 5726b8b1c141 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+X-Et-Mark: edited
+Connection: keep-alive
+
+--- body ---
+who=web1
+path=/mark2-3
+
+===== j2 500 grace =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:52:13 GMT
+Content-Type: text/plain
+X-Origin-N: 56
+Cache-Control: public, max-age=1
+ETag: "news-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 13
+X-Varnish: 32815 32813
+Age: 3
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: HIT
+Connection: keep-alive
+
+--- body ---
+news-body=v1
+
+===== j2 origin stopped grace =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:52:49 GMT
+Content-Type: text/plain
+X-Origin-N: 86
+Cache-Control: public, max-age=1
+ETag: "out-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 10
+X-Varnish: 70 32838
+Age: 13
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: HIT
+Connection: keep-alive
+
+--- body ---
+outage-v1
+
+===== j2b must-revalidate down =====
+HTTP/1.1 503 Backend fetch failed
+Date: Sat, 05 Dec 2026 02:01:56 GMT
+Server: Varnish
+Content-Type: text/html; charset=utf-8
+Retry-After: 5
+X-Varnish: 32847
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+X-Cache: MISS
+Content-Length: 282
+Connection: keep-alive
+
+--- body ---
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>503 Backend fetch failed</title>
+  </head>
+  <body>
+    <h1>Error 503 Backend fetch failed</h1>
+    <p>Backend fetch failed</p>
+    <h3>Guru Meditation:</h3>
+    <p>XID: 32848</p>
+    <hr>
+    <p>Varnish cache server</p>
+  </body>
+</html>
+
+===== probes xfp-a =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:56:54 GMT
+Content-Type: text/plain
+X-Origin-N: 108
+Cache-Control: public, max-age=600
+ETag: "/xfp-page-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 65547
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+path=/xfp-page
+gen=v1
+origin=108
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=https
+xfh=<none>
+host=app.test
+END
+
+===== probes xfp-b =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 01:56:54 GMT
+Content-Type: text/plain
+X-Origin-N: 108
+Cache-Control: public, max-age=600
+ETag: "/xfp-page-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 162
+X-Varnish: 32828 65548
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: HIT
+Connection: keep-alive
+
+--- body ---
+path=/xfp-page
+gen=v1
+origin=108
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=https
+xfh=<none>
+host=app.test
+END
+
+===== rerun article-1 =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 02:03:19 GMT
+Content-Type: text/plain
+X-Origin-N: 17
+Cache-Control: public, max-age=600
+ETag: "/article-rerun-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 167
+X-Varnish: 32853
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: MISS
+Connection: keep-alive
+
+--- body ---
+path=/article-rerun
+gen=v1
+origin=17
+method=GET
+ae=<none>
+cookie=<none>
+authorization=<none>
+inm=<none>
+ims=<none>
+range=<none>
+xfp=<none>
+xfh=<none>
+host=app.test
+END
+
+===== rerun css-2 =====
+HTTP/1.1 200 OK
+Server: BaseHTTP/0.6 Python/3.13.17
+Date: Sat, 05 Dec 2026 02:03:19 GMT
+Content-Type: text/css
+X-Origin-N: 18
+Cache-Control: public, max-age=600
+ETag: "/static/app.css-v1"
+Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT
+Vary: Accept-Encoding
+Content-Length: 40
+X-Varnish: 65571 32857
+Age: 0
+Via: 1.1 b80529739d06 (Varnish/7.7)
+Accept-Ranges: bytes
+X-Cache: HIT
+Connection: keep-alive
+
+--- body ---
+asset=app.css
+cookie=none
+origin=18
+END
+
+===== probes/purge-ext external PURGE =====
+HTTP/1.1 405 Not allowed
+Date: Sat, 05 Dec 2026 01:56:54 GMT
+Server: Varnish
+X-Varnish: 65553
+Content-Type: text/html; charset=utf-8
+Retry-After: 5
+Content-Length: 255
+Connection: keep-alive
+
+===== probes/purge-loop loopback PURGE =====
+200 Purged b'<!DOCTYPE html>\n<html>\n  <head>\n    <title>200 Purged</title>\n  </head>\n  <body>'
+===== probes/pgz3 after purge gzip =====
+HTTP/1.1 200 OK
+X-Origin-N: 114
+Content-Encoding: gzip
+X-Cache: MISS
+===== probes/pdf3 after purge deflate =====
+HTTP/1.1 200 OK
+X-Origin-N: 115
+Content-Encoding: deflate
+X-Cache: MISS
+===== operator/check-ok =====
+exit 0
+===== operator/check-bad =====
+ERROR: Unknown storage method "notastorage"
+===== operator/still after checks =====
+HTTP/1.1 200 OK
+X-Cache: MISS
+body: who=web1
+path=/still
