@@ -24,12 +24,8 @@ test: build test-varnish-version test-restart-docs test-existence test-vcl-compi
 
 test-restart-docs:
 	@echo "=== Test: Restart documentation ==="
-	@set -euo pipefail; \
-		grep -q "docker restart" README.md; \
-		grep -q "docker compose restart varnish" README.md; \
-		grep -q "sudo service varnish restart" README.md; \
-		echo "OK: README documents container restart workflow"; \
-		echo "=== Test: Restart documentation PASSED ==="
+	@python3 ./test/e2e/assert-restart-docs.py
+	@echo "=== Test: Restart documentation PASSED ==="
 
 test-e2e-hard: test-grace-5xx test-e2e-harness-module test-e2e-scenario-config test-hostile-locks test-hostile-static-cookie test-hostile-static-cookie-canary test-hostile-account-cookie-isolation test-hostile-set-cookie-isolation test-hostile-query-suffix test-hostile-query-suffix-canary test-hostile-accept-encoding test-hostile-accept-encoding-canary test-hostile-deflate-encoding test-hostile-deflate-encoding-canary test-5xx-not-cached test-purge-unauthorized test-post-not-cached test-hostile-post-canary test-grace-stale test-hostile-vary-star test-hostile-vary-star-canary test-hostile-authorization test-hostile-authorization-canary test-hostile-zero-ttl test-hostile-zero-ttl-canary test-hostile-invalid-expires-canary test-hostile-nonstatic-invalid-expires-canary test-hostile-surrogate-esi test-hostile-surrogate-esi-canary test-hostile-revalidate test-hostile-revalidate-canary test-hostile-unsafe-location test-hostile-unsafe-location-canary test-compose-image-rebuild
 
