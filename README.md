@@ -64,21 +64,43 @@ On startup, these render a candidate backend, compile it with the selected VCL, 
 This image runs `varnishd` as the container process, not as a distro service.
 Do not run `sudo service varnish restart` inside the container.
 
-Restart the container instead:
+A restart runs `varnishd` again with the container's existing environment and
+re-reads bind-mounted files such as `cache-policy.vcl`.
+
+To reload a mounted cache-policy change, restart the standalone container:
 
 ```bash
 docker restart <container-name>
 ```
 
-With the sample Compose file, restart the Varnish service:
+Or restart the Varnish service from the sample Compose file:
 
 ```bash
 docker compose restart varnish
 ```
 
-If you changed mounted cache policy or backend environment values, restart the container so `varnishd` starts
-again with the updated configuration. If you changed image files, rebuild first
-with `docker compose up -d --build`. The image owns `/etc/varnish`, so a recreated
+Restarting a container does not apply changed `VARNISH_BACKEND_*` values.
+After changing those values in the Compose file, recreate the service:
+
+```bash
+docker compose up -d
+```
+
+For a standalone container, remove it and run the image again with the updated
+environment:
+
+```bash
+docker rm -f <container-name>
+docker run -d --name <container-name> -p 80:80 \
+  -e VARNISH_BACKEND_HOST=<backend-host> \
+  -e VARNISH_BACKEND_PORT=<backend-port> \
+  -e VARNISH_BACKEND_PROBE_PATH=<probe-path> \
+  jonbaldie/varnish:latest
+```
+
+Add any original volume, network, and port options to the new `docker run`
+command. If you changed image files, rebuild first with
+`docker compose up -d --build`. The image owns `/etc/varnish`, so a recreated
 container uses configuration from the rebuilt image. The sample's
 `cache-policy.vcl` remains a separate read-only bind mount.
 

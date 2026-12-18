@@ -27,6 +27,8 @@ def main() -> None:
     required = {
         "the standalone restart command": "docker restart <container-name>",
         "the Compose restart command": "docker compose restart varnish",
+        "the in-container service warning": "sudo service varnish restart",
+        "the mounted-policy explanation": "re-reads bind-mounted files",
         "the environment immutability warning": (
             "Restarting a container does not apply changed `VARNISH_BACKEND_*` values."
         ),
