@@ -1,0 +1,15 @@
+Varnish development image    f535c0e
+
+docker build -f dev.Dockerfile -t varnish-dev .
+docker run --rm --network none varnish-dev
+
+varnishd (varnish-7.7.0 revision 71fc9d211c471106e4be590f3816a56ba156a833)
+OK: real cache HIT and synthetic responses do not claim new origin requests
+OK: repeated static property checks ignore earlier leaking requests
+OK: repeated mutation checks correlate method and cookie observations
+OK: header observations survive non-JSON origin errors
+
+PASS: bundled source
+PASS: read-only checkout
+PASS: mounted policy edit fails preflight
+PASS: restored workspace passed twice in one container
