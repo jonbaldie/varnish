@@ -4,6 +4,7 @@ WORKDIR /workspace
 COPY install.sh ./
 RUN bash install.sh --packages-only \
         bash ca-certificates curl git make openssl procps python3 shellcheck \
+        systemd-standalone-sysusers systemd-standalone-tmpfiles \
     && rm -rf /var/lib/apt/lists/* \
     && chown -R varnish:varnish /workspace /etc/varnish /var/lib/varnish \
     && ln -sf /workspace/embedded-default.vcl /etc/varnish/default.vcl \
