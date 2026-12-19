@@ -1,0 +1,77 @@
+Varnish dev image    /    linux/arm64    /    Debian trixie-slim
+
+Uncompressed bytes                         Before           After
+Checkout                               497,129,323     475,344,549
+Additional layers after a TTL edit     396,146,061         756,443
+Both images, shared layers once        893,275,384     476,100,992
+
+Five paired edits per revision. Each result matched its median.
+12 source digests verified. Both network-isolated cache suites passed.
+
+OK: real cache HIT and synthetic responses do not claim new origin requests
+OK: repeated mutation checks correlate method and cookie observations
+OK: varnishd reports 7.7.0
+OK: libpcre2-8-0 10.46-1~deb13u3 >= 10.46-1~deb13u3
+
+The two images come from the same checkout, with one change to the first
+120s backend TTL in cache-policy.vcl. Each pair starts from the unedited
+checkout. The five replacement values run from 121s through 125s.
+BuildKit received a Git archive of the repository and had internet access.
+Each image ran /start.sh --check offline. On each unedited image, the default
+make test-dev ran offline with 1 CPU, 512 MiB memory and a 500 PID limit.
+The repository's version check also passed.
+
+The metric adds both image sizes and subtracts their shared leading layers
+once. Docker Engine history supplies bytes and RootFS diff IDs identify
+the shared prefix. The component sizes sum to each Docker inspect size.
+This measures logical image contents. It does not measure physical disk
+space, download size, or elapsed time.
+
+The original package step ran on all five distinct first edits. A README
+control added only 756,037 bytes. With the new layer order, all five edits
+reused the package step. The final alternating comparison replayed cached
+builds for both sides and verified each source digest again.
+
+Run measure.py with a checkout named repo in the same directory and
+both commits available. Use a local Docker Engine with a Unix socket.
+The script creates vhill1219 tags. Use a disposable Docker environment.
+python3 measure.py base=72ae113 pair=8292555
+
+Iteration log (bytes)
+id	hypothesis	change	before	after	delta	tests	verdict
+split	Copying policy files before APT invalidates all packages	Install packages before copying source and render as varnish	893275384	497838324	44.268% reduction	10 pairs + 2 test-dev and version gates PASS	kept
+lean	Debian recommendations add unused services	Install dev dependencies in one transaction without recommendations	497838324	493402842	0.891% reduction	10 pairs + 2 test-dev and version gates PASS	kept
+small	Standalone sysusers can replace systemd	Request the standalone provider alone	493402842	NA	NA	build failed	reverted
+pair	Standalone helpers can run both Varnish package hooks without full systemd	Install the sysusers and tmpfiles providers together	493402842	476100992	3.507% reduction	10 pairs + 2 test-dev and version gates PASS	kept
+
+The sysusers-only attempt failed at chown because /var/lib/varnish was
+absent. The standalone tmpfiles tool lets Debian create that directory
+and initialize the secret. The release build still installs Varnish with
+its default recommendations.
+
+Final alternating build log
+base 0 image 497129323 package_run False
+pair 0 image 475344549 package_run False
+base 1 image 497129323 package_run False
+base 1 shared 100983262 added 396146061 pair 893275384
+pair 1 image 475344549 package_run False
+pair 1 shared 474588106 added 756443 pair 476100992
+base 2 image 497129323 package_run False
+base 2 shared 100983262 added 396146061 pair 893275384
+pair 2 image 475344549 package_run False
+pair 2 shared 474588106 added 756443 pair 476100992
+base 3 image 497129323 package_run False
+base 3 shared 100983262 added 396146061 pair 893275384
+pair 3 image 475344549 package_run False
+pair 3 shared 474588106 added 756443 pair 476100992
+base 4 image 497129323 package_run False
+base 4 shared 100983262 added 396146061 pair 893275384
+pair 4 image 475344549 package_run False
+pair 4 shared 474588106 added 756443 pair 476100992
+base 5 image 497129323 package_run False
+base 5 shared 100983262 added 396146061 pair 893275384
+pair 5 image 475344549 package_run False
+pair 5 shared 474588106 added 756443 pair 476100992
+base n 5 median 893275384 min 893275384 max 893275384
+pair n 5 median 476100992 min 476100992 max 476100992
+{'builds': 12, 'verified': 12, 'gates': 2, 'pairs': 10, 'package_runs': 0, 'errors': 0}
