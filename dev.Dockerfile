@@ -1,10 +1,10 @@
 FROM debian:trixie-slim
 
 WORKDIR /workspace
-COPY install.sh render-vcl.sh embedded-default.vcl cache-policy.vcl ./
-RUN bash install.sh \
-    && apt-get install -y --no-install-recommends \
+COPY install.sh ./
+RUN bash install.sh --packages-only \
         bash ca-certificates curl git make openssl procps python3 shellcheck \
+        systemd-standalone-sysusers systemd-standalone-tmpfiles \
     && rm -rf /var/lib/apt/lists/* \
     && chown -R varnish:varnish /workspace /etc/varnish /var/lib/varnish \
     && ln -sf /workspace/embedded-default.vcl /etc/varnish/default.vcl \
@@ -15,4 +15,5 @@ RUN bash install.sh \
 COPY --chown=varnish:varnish . .
 ENV PYTHONDONTWRITEBYTECODE=1
 USER varnish
+RUN /usr/local/bin/render-vcl
 CMD ["make", "test-dev"]
