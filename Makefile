@@ -22,6 +22,12 @@ test-makefile-shell:
 
 test: build test-varnish-version test-restart-docs test-existence test-vcl-compile test-smoke test-container-restart test-smoke-runtime-interface test-backend-config-adapter test-campaign-runtime-health test-campaign-report test-campaign-origin-observation test-e2e-harness-module test-compose-fixture-lifecycle test-integration test-host-header test-host-header-invalid test-security test-purge test-grace
 
+.PHONY: test-dev
+test-dev: test-makefile-shell test-restart-docs test-e2e-harness-module
+	/start.sh --check
+	python3 test/campaign/assert_http_client.py
+	python3 test/campaign/assert_origin_observation.py --varnish
+
 test-restart-docs:
 	@echo "=== Test: Restart documentation ==="
 	@python3 ./test/e2e/assert-restart-docs.py

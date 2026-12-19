@@ -19,9 +19,13 @@ Single-context: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 - Actively look for genuine bugs, edge cases, failure modes - if you find these, then you've succeeded, not failed.
 - No mocks, ever. They're a common escape hatch for writing tautological or pat-self-on-back tests.
 
-Fleet shares an 8-core macOS host with other repositories. During iteration, run one named test target at a time, for example `make test-vcl-compile`. Do not start independent Docker test targets in parallel.
+Inside the [development image](README.md#run-cache-checks-in-a-sandbox), run
+`make test-dev` in `/workspace`. This runs real cache checks without a Docker daemon.
+If you only have the sandbox, report which host tests remain unverified.
 
-Before handoff, run the complete Docker gates serially:
+On a Docker host, run one named test target at a time, for example `make test-vcl-compile`. Do not start independent Docker test targets in parallel.
+
+Before handoff on a Docker host, run the complete Docker gates serially:
 
 ```bash
 COMPOSE_PARALLEL_LIMIT=1 make -j1 test test-e2e-hard
