@@ -1,8 +1,8 @@
 FROM debian:trixie-slim
 
 WORKDIR /workspace
-COPY install.sh render-vcl.sh embedded-default.vcl cache-policy.vcl ./
-RUN bash install.sh \
+COPY install.sh ./
+RUN bash install.sh --packages-only \
     && apt-get install -y --no-install-recommends \
         bash ca-certificates curl git make openssl procps python3 shellcheck \
     && rm -rf /var/lib/apt/lists/* \
@@ -15,4 +15,5 @@ RUN bash install.sh \
 COPY --chown=varnish:varnish . .
 ENV PYTHONDONTWRITEBYTECODE=1
 USER varnish
+RUN /usr/local/bin/render-vcl
 CMD ["make", "test-dev"]
