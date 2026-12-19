@@ -3,7 +3,6 @@ FROM debian:trixie-slim
 WORKDIR /workspace
 COPY install.sh ./
 RUN bash install.sh --packages-only \
-    && apt-get install -y --no-install-recommends \
         bash ca-certificates curl git make openssl procps python3 shellcheck \
     && rm -rf /var/lib/apt/lists/* \
     && chown -R varnish:varnish /workspace /etc/varnish /var/lib/varnish \
