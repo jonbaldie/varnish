@@ -14,6 +14,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test the standalone development image
+        run: |
+          docker build -f dev.Dockerfile -t varnish-dev .
+          docker run --rm --network none varnish-dev
+
       - name: Build Docker image
         run: make build
 

@@ -148,14 +148,44 @@ With Docker networking this is straightforward to set up and performs well.
 
 ## Development
 
-### Testing
+### Run cache checks in a sandbox
+
+From the repository root, build the development image with Docker and internet access.
+The image includes the source and the same Varnish package as the release image.
+
+```bash
+docker build -f dev.Dockerfile -t varnish-dev .
+docker run --rm --network none varnish-dev
+```
+
+The default command, `make test-dev`, compiles the VCL and runs Varnish and a
+Python origin on loopback. It checks cache hits, cookies, and invalidation.
+It needs no Docker socket, published ports, or other checkout.
+
+To test local edits without a rebuild, mount the checkout read-only.
+
+```bash
+docker run --rm --network none -v "$PWD:/workspace:ro" varnish-dev
+```
+
+For an interactive shell, run the following command. Run `make test-dev` in
+`/workspace` after each edit. Rebuild if you change `install.sh` or `dev.Dockerfile`.
+
+```bash
+docker run --rm -it -v "$PWD:/workspace:ro" varnish-dev bash
+```
+
+### Run the full Docker tests
+
+Run these commands on a host with Docker, Compose, Bash, Make, Python 3, curl, and OpenSSL.
+The full suite builds images, mounts files, and publishes ports on loopback.
 
 ```bash
 make test              # default build, smoke, integration, and cache checks
 make test-e2e-hard     # stronger hostile-backend proofs
 ```
 
-Fleet shares an 8-core macOS host with other repositories. During iteration, run one named test target at a time, for example `make test-vcl-compile`. Do not start independent Docker test targets in parallel.
+The tests share image tags and host ports. Run one target at a time, for example `make test-vcl-compile`.
 
 Before handoff, run the complete Docker gates serially:
 

@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+.dolt
+.worktrees
+.serena
+**/*.db
+**/__pycache__
+**/*.pyc
+test/campaign/report.json
