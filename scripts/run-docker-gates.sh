@@ -20,6 +20,13 @@ if [ "${#TARGETS[@]}" -eq 0 ]; then
   TARGETS=(test test-e2e-hard)
 fi
 
+for target in "${TARGETS[@]}"; do
+  if [[ ! "$target" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+    echo "Safe gates FAILED: invalid Make target '$target'" >&2
+    exit 2
+  fi
+done
+
 cleanup() {
   docker image rm -f "$IMAGE" >/dev/null 2>&1 || true
 }
@@ -33,13 +40,17 @@ set +e
   echo "=== building disposable image $IMAGE ==="
   docker build -t "$IMAGE" . || exit $?
   echo "=== running gates with IMAGE=$IMAGE VARNISH_IMAGE=$IMAGE ==="
-  COMPOSE_PARALLEL_LIMIT=1 VARNISH_IMAGE="$IMAGE" make -j1 IMAGE="$IMAGE" "${TARGETS[@]}" || exit $?
-  echo "=== safe gates PASSED ==="
+  COMPOSE_PARALLEL_LIMIT=1 VARNISH_IMAGE="$IMAGE" make -j1 IMAGE="$IMAGE" -- "${TARGETS[@]}" || exit $?
 ) 2>&1 | tee "$LOG"
 pipe_status=("${PIPESTATUS[@]}")
 status=${pipe_status[0]}
 tee_status=${pipe_status[1]}
 set -e
+
+if [ "$status" -ne 0 ] && [ "$tee_status" -ne 0 ]; then
+  echo "Safe gates FAILED (exit $status); could not write diagnostics to $LOG (tee exit $tee_status)" >&2
+  exit "$status"
+fi
 if [ "$status" -ne 0 ]; then
   echo "Safe gates FAILED (exit $status); diagnostics preserved in $LOG" >&2
   exit "$status"
@@ -48,4 +59,6 @@ if [ "$tee_status" -ne 0 ]; then
   echo "Safe gates FAILED: could not write diagnostics to $LOG (exit $tee_status)" >&2
   exit "$tee_status"
 fi
+echo "=== safe gates PASSED ===" >> "$LOG"
+echo "=== safe gates PASSED ==="
 echo "Safe gates log: $LOG"
