@@ -25,13 +25,13 @@ echo "Safe gates: disposable image $IMAGE (log: $LOG)"
 echo "Safe gates: serial run, COMPOSE_PARALLEL_LIMIT=1 make -j1 test test-e2e-hard"
 
 set +e
-{
+(
   echo "=== building disposable image $IMAGE ==="
-  docker build -t "$IMAGE" .
+  docker build -t "$IMAGE" . || exit $?
   echo "=== running gates with IMAGE=$IMAGE VARNISH_IMAGE=$IMAGE ==="
-  COMPOSE_PARALLEL_LIMIT=1 VARNISH_IMAGE="$IMAGE" make -j1 IMAGE="$IMAGE" test test-e2e-hard
+  COMPOSE_PARALLEL_LIMIT=1 VARNISH_IMAGE="$IMAGE" make -j1 IMAGE="$IMAGE" test test-e2e-hard || exit $?
   echo "=== safe gates PASSED ==="
-} 2>&1 | tee "$LOG"
+) 2>&1 | tee "$LOG"
 status=${PIPESTATUS[0]}
 set -e
 if [ "$status" -ne 0 ]; then
