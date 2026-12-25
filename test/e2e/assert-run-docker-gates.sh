@@ -138,13 +138,20 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     exit 1
   fi
 
-  echo "$tee_only_output" | grep -q 'could not write diagnostics' || {
-    echo "FAIL: run-docker-gates.sh did not report log write failure after passing gate"
+  echo "$tee_only_output" | grep -q '=== Test: Makefile shell compatibility PASSED ===' || {
+    echo "FAIL: tee-only check did not pass the underlying gate"
     echo "$tee_only_output"
     exit 1
   }
-else
-  echo "INFO: skipping live-Docker make-failure check (Docker daemon unavailable)"
-fi
 
-echo "OK: run-docker-gates.sh validates targets and propagates build, gate, and log failures"
+  echo "$tee_only_output" | grep -q 'Safe gates FAILED: could not write diagnostics' || {
+    echo "FAIL: run-docker-gates.sh did not report tee-only log write failure after passing gate"
+    echo "$tee_only_output"
+    exit 1
+  }
+
+  echo "OK: run-docker-gates.sh validates targets and propagates build, gate, and log failures"
+else
+  echo "INFO: skipping live-Docker make-failure and tee-only-failure checks (Docker daemon unavailable)"
+  echo "OK: run-docker-gates.sh validates targets and propagates build and combined log failures (live-Docker checks skipped)"
+fi
