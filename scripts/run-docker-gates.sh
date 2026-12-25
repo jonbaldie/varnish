@@ -15,6 +15,10 @@ cd "$(dirname "$0")/.."
 
 IMAGE="varnish-176-gates-$$:test"
 LOG="${TMPDIR:-/tmp}/varnish-176-gates-$$.log"
+TARGETS=("$@")
+if [ "${#TARGETS[@]}" -eq 0 ]; then
+  TARGETS=(test test-e2e-hard)
+fi
 
 cleanup() {
   docker image rm -f "$IMAGE" >/dev/null 2>&1 || true
@@ -22,20 +26,26 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Safe gates: disposable image $IMAGE (log: $LOG)"
-echo "Safe gates: serial run, COMPOSE_PARALLEL_LIMIT=1 make -j1 test test-e2e-hard"
+echo "Safe gates: serial run, COMPOSE_PARALLEL_LIMIT=1 make -j1 ${TARGETS[*]}"
 
 set +e
 (
   echo "=== building disposable image $IMAGE ==="
   docker build -t "$IMAGE" . || exit $?
   echo "=== running gates with IMAGE=$IMAGE VARNISH_IMAGE=$IMAGE ==="
-  COMPOSE_PARALLEL_LIMIT=1 VARNISH_IMAGE="$IMAGE" make -j1 IMAGE="$IMAGE" test test-e2e-hard || exit $?
+  COMPOSE_PARALLEL_LIMIT=1 VARNISH_IMAGE="$IMAGE" make -j1 IMAGE="$IMAGE" "${TARGETS[@]}" || exit $?
   echo "=== safe gates PASSED ==="
 ) 2>&1 | tee "$LOG"
-status=${PIPESTATUS[0]}
+pipe_status=("${PIPESTATUS[@]}")
+status=${pipe_status[0]}
+tee_status=${pipe_status[1]}
 set -e
 if [ "$status" -ne 0 ]; then
   echo "Safe gates FAILED (exit $status); diagnostics preserved in $LOG" >&2
   exit "$status"
+fi
+if [ "$tee_status" -ne 0 ]; then
+  echo "Safe gates FAILED: could not write diagnostics to $LOG (exit $tee_status)" >&2
+  exit "$tee_status"
 fi
 echo "Safe gates log: $LOG"
