@@ -9,6 +9,7 @@ The fixture provides three critical test endpoints:
 - /static/app.css: Proves cookies are stripped from cacheable static assets
 - /account: Proves cookie-bearing dynamic requests are passed, not cached
 - /set-cookie: Proves responses with Set-Cookie are isolated per client
+- /forwarded-host and /forwarded-proto: Proves forwarding-header cache isolation
 - /echo-headers: Proves request header normalization at the origin
 
 Every response includes X-Backend-Request-Id to prove cache hits vs origin hits.
@@ -106,6 +107,36 @@ class Handler(BaseHTTPRequestHandler):
         if clean_path == "/echo-headers":
             accept_encoding = self.headers.get("Accept-Encoding") or "none"
             self.respond(200, f"accept_encoding={accept_encoding}\n")
+            return
+
+        if clean_path == "/forwarded-host":
+            forwarded_host = self.headers.get("X-Forwarded-Host")
+            effective_host = forwarded_host or self.headers.get("Host") or "missing"
+            self.respond(
+                200,
+                f"forwarded_host={effective_host}\n",
+                extra_headers={"Cache-Control": "public, max-age=600"},
+            )
+            return
+
+        if clean_path == "/forwarded-proto":
+            forwarded_proto = self.headers.get("X-Forwarded-Proto") or "none"
+            if forwarded_proto.lower() != "https":
+                self.respond(
+                    301,
+                    f"forwarded_proto={forwarded_proto}\n",
+                    extra_headers={
+                        "Cache-Control": "public, max-age=600",
+                        "Location": f"https://{self.headers.get('Host') or 'missing'}"
+                        f"{self.path}",
+                    },
+                )
+            else:
+                self.respond(
+                    200,
+                    f"forwarded_proto={forwarded_proto}\n",
+                    extra_headers={"Cache-Control": "public, max-age=600"},
+                )
             return
 
         # Text response that honours Accept-Encoding. Varnish must not reuse
