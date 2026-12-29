@@ -111,6 +111,7 @@ The embedded default VCL includes generated backend configuration and the shared
 - **Backend health probe** — 2s timeout, 5s interval, sliding window of 5 checks, threshold of 3. Override the probe path with `VARNISH_BACKEND_PROBE_PATH`.
 - **Host header compliance** — rejects HTTP/1.1 requests with a missing, empty, whitespace-only, or invalid `Host` field value with 400 Bad Request (RFC 9112 §7.1, RFC 9110 §7.2); normalises valid `Host` header casing to lowercase.
 - **Authorization header compliance** — passes requests carrying an `Authorization` header directly to origin, preventing authenticated responses from being cached or leaked across clients (RFC 9111 §3.5).
+- **Forwarded header isolation** — includes `X-Forwarded-Host` and `X-Forwarded-Proto` in the cache key so origin responses that depend on those fields cannot cross into another forwarding variant. Their values remain available to trusted ingress proxies and origins.
 - **Vary header compliance** — marks origin responses containing wildcard `Vary: *` as uncacheable hit-for-miss, preventing shared caching (RFC 9111 §4.1).
 - **Zero-freshness static assets** — static-extension URLs only receive the policy TTL when the origin granted positive freshness; responses with zero freshness (`max-age=0`, `s-maxage=0`, or an `Expires` date in the past) stay hit-for-miss (RFC 9111 §5.2). An `Expires` value that is not a valid HTTP-date — the common `0`, `-1`, any unparseable string, or an HTTP-date with an invalid month, day, time, or day-of-week — and a valid Unix Epoch HTTP-date (IMF-fixdate, RFC 850, or asctime) count as already expired too (RFC 9111 §5.3) and stay hit-for-miss for **every** URL, static or not, unless `Cache-Control` supplies `max-age`/`s-maxage`, which overrides `Expires`.
 - **PURGE ACL** — allows cache purging from `localhost` and `127.0.0.1`.
@@ -142,9 +143,16 @@ HTTPS → Nginx:443 → Varnish:80 → Nginx:80 (internal) → Website
 HTTP  → Varnish:80 → Nginx:80 (internal) → Website
 ```
 
-The TLS proxy must overwrite `X-Forwarded-Proto` with `https` for HTTPS requests. Varnish uses it to resolve the default port in scheme-relative invalidation references; direct HTTP requests use HTTP when the header is absent.
+The TLS proxy must overwrite client-supplied `X-Forwarded-Host` and `X-Forwarded-Proto` values rather than append to them. Varnish preserves the values for origin semantics and isolates their exact combinations in the cache key; direct requests, including requests that bypass the proxy, therefore cannot reuse a proxy variant. Varnish uses `X-Forwarded-Proto` to resolve the default port in scheme-relative invalidation references; direct HTTP requests use HTTP when the header is absent.
 
 With Docker networking this is straightforward to set up and performs well.
+
+## Image Updates
+
+The Docker CI workflow runs every Monday at 03:17 UTC. Each run pulls the
+floating `debian:trixie-slim` base and upgrades its packages before building,
+scanning, testing, and publishing the image. The scan must remain free of
+fixable HIGH/CRITICAL vulnerabilities before Docker Hub publication proceeds.
 
 ## Development
 
@@ -237,6 +245,8 @@ The `nginx:alpine` compose backend covers the happy-path smoke tests. A separate
 | `GET /static/app.css` | Cacheable static asset; must echo whether a `Cookie` reached origin |
 | `GET /account` | Dynamic pass-through; must echo caller identity from `Cookie` |
 | `GET /set-cookie` | Must return `Set-Cookie`; must not be shared across clients |
+| `GET /forwarded-host` | Must reflect `X-Forwarded-Host` (or the request `Host`) in a cacheable response |
+| `GET /forwarded-proto` | Must use `X-Forwarded-Proto` to choose a cacheable redirect or normal response |
 | `GET /encoding-article` | Honours `Accept-Encoding` with gzip, zlib-wrapped deflate, or plain text, and sends `Vary: Accept-Encoding` |
 | `GET /location-target`, `GET /content-location-target` | Cacheable targets referenced by unsafe-method responses (RFC 9111 §4.4) |
 | POST `/dir/mutate?header=Location&ref=item` (also `Content-Location`, relative, slash-relative and absolute dot-segment, query and fragment variants; optional repeated `extra_header`/`extra_value` pairs add response headers) | Must invalidate the resolved cacheable `/dir/item` or `/item` target; ordinary path resolution must preserve unrelated objects |
@@ -258,7 +268,8 @@ The `nginx:alpine` compose backend covers the happy-path smoke tests. A separate
 2. Non-static request with `Cookie` is passed per-client — assert separate `X-Backend-Request-Id` values; bob must not see alice's response.
 3. Dynamic URL whose query value ends in a static extension (e.g. `?q=jquery.js`) is not treated as a static asset — cookies reach origin per-client with separate request ids, while a real static asset with a query string (`/static/app.css?v=2`) still strips cookies and caches.
 4. Response with `Set-Cookie` is never shared from cache — assert separate request ids and `Set-Cookie` values per client.
-5. A successful unsafe request whose response carries `Location` or `Content-Location` (RFC 9111 §4.4) invalidates the cached object for the referenced URI on the same host (relative or absolute reference), while a cross-host reference must not invalidate same-host cache entries. Relative paths resolve against the unsafe request's directory. Every resolved path (relative, slash-relative such as `/a/../item`, or absolute such as `http://host/a/../item`) has its literal dot segments removed (RFC 3986 §5.2.4), preserves the query verbatim, and discards the fragment. VCL bounds dot-segment reduction to eight passes; unusually deep same-host references still requiring reduction conservatively invalidate the same host's cache instead of leaving stale data, while deep cross-host references invalidate nothing. Scheme-relative (`//host/path`) references inherit the request scheme (using `X-Forwarded-Proto` behind a TLS proxy) and follow the same resolution rules.
+5. Requests with hostile `X-Forwarded-Host` or `X-Forwarded-Proto` variants cache separate origin responses and cannot populate the victim's normal or trusted-proxy variant.
+6. A successful unsafe request whose response carries `Location` or `Content-Location` (RFC 9111 §4.4) invalidates the cached object for the referenced URI on the same host (relative or absolute reference), while a cross-host reference must not invalidate same-host cache entries. Relative paths resolve against the unsafe request's directory. Every resolved path (relative, slash-relative such as `/a/../item`, or absolute such as `http://host/a/../item`) has its literal dot segments removed (RFC 3986 §5.2.4), preserves the query verbatim, and discards the fragment. VCL bounds dot-segment reduction to eight passes; unusually deep same-host references still requiring reduction conservatively invalidate the same host's cache instead of leaving stale data, while deep cross-host references invalidate nothing. Scheme-relative (`//host/path`) references inherit the request scheme (using `X-Forwarded-Proto` behind a TLS proxy) and follow the same resolution rules.
 
 Out of scope: additional routes, extra Cache-Control permutations, replacing the nginx smoke backend.
 

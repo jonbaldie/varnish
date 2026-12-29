@@ -7,7 +7,7 @@ scenario="${1:-}"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ready_timeout=60
 curl_max_time=10
-available_scenarios=(static-cookie account-cookie set-cookie query-suffix accept-encoding 5xx post grace purge-acl vary-star authorization zero-ttl surrogate-esi-nostore revalidate host-header unsafe-location deflate-encoding)
+available_scenarios=(static-cookie account-cookie set-cookie query-suffix accept-encoding 5xx post grace purge-acl vary-star authorization zero-ttl surrogate-esi-nostore revalidate host-header unsafe-location deflate-encoding forwarded-headers)
 restore_services=()
 lock_owned=false
 lock_timeout="${HOSTILE_LOCK_TIMEOUT:-60}"
@@ -60,6 +60,10 @@ use_scenario_compose() {
 
 configure_scenario() {
   case "$scenario" in
+    forwarded-headers)
+      use_legacy_hostile_compose
+      assertion_script="$repo_root/test/e2e/assert-hostile-forwarded-headers.sh"
+      ;;
     static-cookie)
       use_legacy_hostile_compose
       assertion_script="$repo_root/test/e2e/assert-hostile-static-cookie.sh"

@@ -427,6 +427,12 @@ sub vcl_deliver {
 }
 
 sub vcl_hash {
+    # The backend may use these values to build links or redirects. Preserve
+    # trusted-proxy semantics, but never share an origin response across
+    # different forwarded-host or forwarded-scheme inputs.
+    hash_data("X-Forwarded-Host=" + req.http.X-Forwarded-Host);
+    hash_data("X-Forwarded-Proto=" + req.http.X-Forwarded-Proto);
+
     # http_gzip_support removes Accept-Encoding before lookup for clients
     # that do not accept gzip, and the shared object is not varied on
     # Accept-Encoding. Varnish gunzips a stored gzip object on delivery. It

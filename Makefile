@@ -1,13 +1,13 @@
 SHELL := /bin/bash
 
-.PHONY: test-hostile-locks build test test-makefile-shell test-restart-docs test-run-docker-gates test-restart-environment test-existence test-vcl-compile test-smoke test-container-restart test-smoke-runtime-interface test-backend-config-adapter test-integration test-host-header test-host-header-invalid test-security test-purge test-grace test-perf test-e2e-hard test-e2e-harness-module test-e2e-scenario-config test-compose-fixture-lifecycle test-hostile-static-cookie test-hostile-static-cookie-canary test-hostile-account-cookie-isolation test-hostile-set-cookie-isolation test-hostile-query-suffix test-hostile-query-suffix-canary test-hostile-accept-encoding test-hostile-accept-encoding-canary test-hostile-deflate-encoding test-hostile-deflate-encoding-canary test-5xx-not-cached test-purge-unauthorized test-post-not-cached test-hostile-post-canary test-grace-stale test-hostile-vary-star test-hostile-vary-star-canary test-hostile-authorization test-hostile-authorization-canary test-hostile-zero-ttl test-hostile-zero-ttl-canary test-hostile-invalid-expires-canary test-hostile-nonstatic-invalid-expires-canary test-hostile-surrogate-esi test-hostile-surrogate-esi-canary test-hostile-revalidate test-hostile-revalidate-canary test-hostile-unsafe-location test-compose-image-rebuild test-campaign test-campaign-runtime-health test-campaign-report test-varnish-version test-safe
+.PHONY: test-hostile-locks build test test-makefile-shell test-restart-docs test-run-docker-gates test-hitl-run-selection test-restart-environment test-existence test-vcl-compile test-smoke test-container-restart test-smoke-runtime-interface test-backend-config-adapter test-integration test-host-header test-host-header-invalid test-security test-purge test-grace test-perf test-e2e-hard test-e2e-harness-module test-e2e-scenario-config test-compose-fixture-lifecycle test-hostile-forwarded-headers test-hostile-static-cookie test-hostile-static-cookie-canary test-hostile-account-cookie-isolation test-hostile-set-cookie-isolation test-hostile-query-suffix test-hostile-query-suffix-canary test-hostile-accept-encoding test-hostile-accept-encoding-canary test-hostile-deflate-encoding test-hostile-deflate-encoding-canary test-5xx-not-cached test-purge-unauthorized test-post-not-cached test-hostile-post-canary test-grace-stale test-hostile-vary-star test-hostile-vary-star-canary test-hostile-authorization test-hostile-authorization-canary test-hostile-zero-ttl test-hostile-zero-ttl-canary test-hostile-invalid-expires-canary test-hostile-nonstatic-invalid-expires-canary test-hostile-surrogate-esi test-hostile-surrogate-esi-canary test-hostile-revalidate test-hostile-revalidate-canary test-hostile-unsafe-location test-compose-image-rebuild test-campaign test-campaign-runtime-health test-campaign-report test-varnish-version test-safe
 
 IMAGE := jonbaldie/varnish:latest
 CONTAINER_PREFIX := varnish-test
 
 build:
 	set -euo pipefail; \
-	docker build -t $(IMAGE) .
+	docker build --pull -t $(IMAGE) .
 
 # test-makefile-shell: Validates the shell environment supports required features
 # This is a canary test that catches shell compatibility issues early, before they
@@ -20,10 +20,10 @@ test-makefile-shell:
 	@set -euo pipefail; echo "OK: pipefail supported"
 	@echo "=== Test: Makefile shell compatibility PASSED ==="
 
-test: build test-varnish-version test-restart-docs test-run-docker-gates test-existence test-vcl-compile test-smoke test-container-restart test-smoke-runtime-interface test-backend-config-adapter test-campaign-runtime-health test-campaign-report test-campaign-origin-observation test-e2e-harness-module test-compose-fixture-lifecycle test-integration test-host-header test-host-header-invalid test-security test-purge test-grace
+test: build test-varnish-version test-restart-docs test-run-docker-gates test-hitl-run-selection test-existence test-vcl-compile test-smoke test-container-restart test-smoke-runtime-interface test-backend-config-adapter test-campaign-runtime-health test-campaign-report test-campaign-origin-observation test-e2e-harness-module test-compose-fixture-lifecycle test-integration test-host-header test-host-header-invalid test-security test-purge test-grace
 
 .PHONY: test-dev
-test-dev: test-makefile-shell test-restart-docs test-run-docker-gates test-e2e-harness-module
+test-dev: test-makefile-shell test-restart-docs test-run-docker-gates test-hitl-run-selection test-e2e-harness-module
 	/start.sh --check
 	python3 test/campaign/assert_http_client.py
 	python3 test/campaign/assert_origin_observation.py --varnish
@@ -38,12 +38,17 @@ test-run-docker-gates:
 	@bash ./test/e2e/assert-run-docker-gates.sh
 	@echo "=== Test: Safe Docker gate runner exit propagation PASSED ==="
 
+test-hitl-run-selection:
+	@echo "=== Test: HITL latest failed master run selection ==="
+	@bash ./test/e2e/assert-hitl-run-selection.sh
+	@echo "=== Test: HITL latest failed master run selection PASSED ==="
+
 test-restart-environment:
 	@echo "=== Test: Restart and backend environment lifecycle ==="
 	@python3 ./test/e2e/assert-restart-environment.py
 	@echo "=== Test: Restart and backend environment lifecycle PASSED ==="
 
-test-e2e-hard: test-grace-5xx test-e2e-harness-module test-e2e-scenario-config test-hostile-locks test-hostile-static-cookie test-hostile-static-cookie-canary test-hostile-account-cookie-isolation test-hostile-set-cookie-isolation test-hostile-query-suffix test-hostile-query-suffix-canary test-hostile-accept-encoding test-hostile-accept-encoding-canary test-hostile-deflate-encoding test-hostile-deflate-encoding-canary test-5xx-not-cached test-purge-unauthorized test-post-not-cached test-hostile-post-canary test-grace-stale test-hostile-vary-star test-hostile-vary-star-canary test-hostile-authorization test-hostile-authorization-canary test-hostile-zero-ttl test-hostile-zero-ttl-canary test-hostile-invalid-expires-canary test-hostile-nonstatic-invalid-expires-canary test-hostile-surrogate-esi test-hostile-surrogate-esi-canary test-hostile-revalidate test-hostile-revalidate-canary test-hostile-unsafe-location test-hostile-unsafe-location-canary test-compose-image-rebuild test-restart-environment
+test-e2e-hard: test-grace-5xx test-e2e-harness-module test-e2e-scenario-config test-hostile-locks test-hostile-forwarded-headers test-hostile-static-cookie test-hostile-static-cookie-canary test-hostile-account-cookie-isolation test-hostile-set-cookie-isolation test-hostile-query-suffix test-hostile-query-suffix-canary test-hostile-accept-encoding test-hostile-accept-encoding-canary test-hostile-deflate-encoding test-hostile-deflate-encoding-canary test-5xx-not-cached test-purge-unauthorized test-post-not-cached test-hostile-post-canary test-grace-stale test-hostile-vary-star test-hostile-vary-star-canary test-hostile-authorization test-hostile-authorization-canary test-hostile-zero-ttl test-hostile-zero-ttl-canary test-hostile-invalid-expires-canary test-hostile-nonstatic-invalid-expires-canary test-hostile-surrogate-esi test-hostile-surrogate-esi-canary test-hostile-revalidate test-hostile-revalidate-canary test-hostile-unsafe-location test-hostile-unsafe-location-canary test-compose-image-rebuild test-restart-environment
 
 test-hostile-locks:
 	@echo "=== Test: Hostile scenario lock ownership ==="
@@ -380,6 +385,10 @@ test-grace:
 test-hostile-static-cookie:
 	@echo "=== Test: Hostile static asset strips cookies stays cacheable ==="
 	@./test/e2e/run-hostile-scenario.sh static-cookie
+
+test-hostile-forwarded-headers:
+	@echo "=== Test: Hostile forwarded headers stay isolated from normal cache variants ==="
+	@./test/e2e/run-hostile-scenario.sh forwarded-headers
 
 test-hostile-static-cookie-canary:
 	@echo "=== Test: Hostile static asset depends on shared cache policy ==="

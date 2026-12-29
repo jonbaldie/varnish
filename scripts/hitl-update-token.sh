@@ -8,6 +8,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 USERNAME="${DOCKERHUB_USERNAME:-jonbaldie}"
+REPOSITORY="${GITHUB_REPOSITORY:-jonbaldie/varnish}"
 
 # Scrub token from memory on exit, interrupt, or termination
 trap 'unset TOKEN DOCKERHUB_TOKEN 2>/dev/null || true' EXIT INT TERM
@@ -47,13 +48,15 @@ done
 echo ""
 echo "Updating GitHub repository secret DOCKERHUB_TOKEN..."
 # Pipe secret directly via stdin to prevent command-line exposure
-printf '%s' "$TOKEN" | gh secret set DOCKERHUB_TOKEN --repo "${GITHUB_REPOSITORY:-jonbaldie/varnish}"
+printf '%s' "$TOKEN" | gh secret set DOCKERHUB_TOKEN --repo "$REPOSITORY"
 echo "GitHub secret updated successfully."
 
 # Wipe token from memory immediately after updating secret
 unset TOKEN DOCKERHUB_TOKEN || true
 
 echo ""
-echo "Triggering re-run of failed CI job (run 33871162122)..."
-gh run rerun 33871162122 --failed --repo "${GITHUB_REPOSITORY:-jonbaldie/varnish}"
-echo "CI rerun dispatched! Monitor progress with: gh run watch 33871162122"
+echo "Selecting the latest failed master Docker CI push run..."
+run_id="$("$SCRIPT_DIR/select-latest-failed-master-run.sh" "$REPOSITORY")"
+echo "Triggering re-run of failed CI job (run ${run_id})..."
+gh run rerun "$run_id" --failed --repo "$REPOSITORY"
+echo "CI rerun dispatched! Monitor progress with: gh run watch ${run_id} --repo ${REPOSITORY}"
